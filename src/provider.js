@@ -10,8 +10,8 @@ let db = null;
 let getCache = null;
 let setCache = null;
 
-// Bump when the cached response shape changes; entries with another prefix are dropped on startup
-const CACHE_KEY_PREFIX = 'v2:';
+// Bump when cached responses become outdated; entries with another prefix are dropped on startup
+const CACHE_KEY_PREFIX = 'v3:';
 
 // Concurrent identical searches share one Storytel request
 const inFlight = new Map();
@@ -234,6 +234,16 @@ class StorytelProvider {
         return matchedParts.length / searchParts.length * 0.6;
     }
 
+    /** Removes a leading series name, unless the title reads on as one phrase ("Harry Potter and the ..."). */
+    stripSeriesPrefix(title, seriesName) {
+        if (!title.startsWith(seriesName)) return title;
+        const rest = title.slice(seriesName.length);
+        // "Conni" in "Connis Abenteuer" is not a prefix; lowercase words count only as a label ("osa 1")
+        if (/^[\p{L}\p{N}]/u.test(rest)) return title;
+        if (/^\s+\p{Ll}/u.test(rest) && !/^\s+\p{L}+\.?\s*\d/u.test(rest)) return title;
+        return rest.replace(/^[\s,\-:]+/, '').trim() || title;
+    }
+
     /** Converts a Storytel hit to Audiobookshelf metadata, or null if it does not fit `type`. */
     formatBookMetadata(bookData, type = 'all') {
         const slb = bookData.slb;
@@ -293,19 +303,11 @@ class StorytelProvider {
                     if (trailingMatch) {
                         title = trailingMatch[1].trim();
                     }
-                    else if (title.startsWith(seriesName)) {
-                        const remainder = title.slice(seriesName.length).replace(/^[\s,\-:]+/, '').trim();
-                        if (remainder.length > 0) {
-                            title = remainder;
-                        }
+                    else {
+                        title = this.stripSeriesPrefix(title, seriesName);
                     }
                 } else {
-                    if (title.startsWith(seriesName)) {
-                        const remainder = title.slice(seriesName.length).replace(/^[\s,\-:]+/, '').trim();
-                        if (remainder.length > 0) {
-                            title = remainder;
-                        }
-                    }
+                    title = this.stripSeriesPrefix(title, seriesName);
                 }
             }
         }
