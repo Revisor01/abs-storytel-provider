@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Titles that start with the series name as part of a phrase are no longer cut: "Harry Potter and the Philosopher's Stone" stays whole instead of becoming "and the Philosopher's Stone". Cached results are refreshed once after the update.
 - A search with an ISBN but without an author no longer ignores the ISBN when Storytel's own ISBN lookup returns nothing: the exact hit is now ranked first in that case too.
 
 ## [2.2.0] - 2026-10-27

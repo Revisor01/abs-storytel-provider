@@ -37,6 +37,33 @@ test('authorMatchScore ranks exact > partial > none', () => {
     assert.strictEqual(provider.authorMatchScore('Astrid Lindgren', 'Fitzek'), 0);
 });
 
+test('a leading series name is removed only when it is a prefix of its own', () => {
+    const cases = [
+        ["Harry Potter and the Philosopher's Stone", 'Harry Potter', "Harry Potter and the Philosopher's Stone"],
+        ['Conni backt Pizza', 'Conni', 'Conni backt Pizza'],
+        ['Rasmus Klumps eventyr', 'Rasmus Klump', 'Rasmus Klumps eventyr'],
+        ['TKKG - Das leere Grab', 'TKKG', 'Das leere Grab'],
+        ['TKKG Das leere Grab', 'TKKG', 'Das leere Grab'],
+        ['Sinuhe egyptiläinen osa 1', 'Sinuhe egyptiläinen', 'osa 1'],
+        ['Conni', 'Conni', 'Conni'],
+    ];
+    for (const [title, series, expected] of cases) {
+        assert.strictEqual(provider.stripSeriesPrefix(title, series), expected);
+    }
+});
+
+test('formatted metadata keeps the full title and still reports the series', () => {
+    const metadata = provider.formatBookMetadata({
+        slb: {
+            book: { name: 'Harry Potter en de Vuurbeker', series: [{ name: 'Harry Potter' }], seriesOrder: 4 },
+            abook: { isbn: '1' },
+        },
+    });
+    assert.strictEqual(metadata.title, 'Harry Potter en de Vuurbeker');
+    assert.strictEqual(metadata.subtitle, 'Harry Potter 4');
+    assert.deepStrictEqual(metadata.series, [{ series: 'Harry Potter', sequence: '4' }]);
+});
+
 test('audiobook search returns well-formed ABS metadata', async () => {
     const { matches } = await provider.searchBooks('Die Therapie', 'Sebastian Fitzek', 'de', 'audiobook', 5);
     assert.ok(matches.length > 0, 'expected at least one match');
