@@ -16,7 +16,7 @@
     "pino": "^10.4.0"
   },
   "devDependencies": {
-    "nodemon": "^3.0.3"
+    "nodemon": "^3.1.15"
   },
   "allowScripts": {
     "better-sqlite3": true
